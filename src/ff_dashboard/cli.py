@@ -85,11 +85,15 @@ def serve(directory, port):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("fetch", "generate"):
+    for name in ("fetch", "generate", "fetch-adp"):
         p = commands.add_parser(name)
         p.add_argument("--start-year", type=int, required=True)
         p.add_argument("--end-year", type=int, required=True)
         p.add_argument("--data-dir", type=Path, default=Path("data"))
+        if name == "fetch-adp":
+            source = p.add_mutually_exclusive_group()
+            source.add_argument("--json-dir", type=Path, help="Read local YEAR.json Fantasy Football Calculator exports")
+            source.add_argument("--csv-dir", type=Path, help="Read local YEAR.csv FantasyPros PPR exports")
         if name == "generate":
             p.add_argument("--output-dir", type=Path, default=Path("output"))
     p = commands.add_parser("serve", help="Serve a generated website on localhost")
@@ -104,7 +108,7 @@ def main(argv=None):
         if name == "waivers":
             p.add_argument("--limit", type=int, default=10, help="rows to show; 0 shows all (default: 10)")
     args = parser.parse_args(argv)
-    if args.command in ("fetch", "generate"):
+    if args.command in ("fetch", "generate", "fetch-adp"):
         if args.start_year > args.end_year:
             parser.error("--start-year must be no later than --end-year")
         years = list(range(args.start_year, args.end_year + 1))
@@ -118,6 +122,17 @@ def main(argv=None):
     try:
         if args.command == "serve":
             serve(args.dir, args.port)
+        elif args.command == "fetch-adp":
+            from .adp import save_season
+            failed = False
+            for year in years:
+                try:
+                    path, count = save_season(year, args.data_dir, args.csv_dir, args.json_dir)
+                    print(f"Saved {count} players to {path}")
+                except (OSError, ValueError) as exc:
+                    print(f"{year}: {exc}", file=sys.stderr)
+                    failed = True
+            return int(failed)
         elif args.command == "fetch":
             from .espn import collect
             for year in years:

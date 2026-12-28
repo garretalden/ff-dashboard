@@ -73,3 +73,54 @@ python -m unittest discover -s tests -v
 ```
 
 Tests use fictional snapshots and do not contact ESPN. To refresh the sample outputs after changing analytics, run the offline generation command above with `--output-dir examples`.
+
+## Weekly tight end scoring
+
+Run `python -m ff_dashboard.nflverse` after installation to refresh 2021–2026
+from the public [nflverse weekly player releases](https://github.com/nflverse/nflverse-data/releases/tag/stats_player).
+Each successful import writes `data/nflverse/te_YEAR.csv` with all source columns
+for TE rows in regular season weeks 1–17, regardless of fantasy roster status.
+The command reports available weeks and exits nonzero if any season fails.
+Check coverage before comparing season totals. Missing rows do not imply zero points.
+`player_id` is the NFL GSIS identifier. `fantasy_points_ppr` uses nflverse scoring
+and has not been reconciled with ESPN league settings.
+
+## Yearly full-PPR ADP
+
+```sh
+ff-dashboard fetch-adp --start-year 2021 --end-year 2026
+```
+
+The default source is [Fantasy Football Calculator](https://fantasyfootballcalculator.com/adp/ppr/12-team/all).
+Its [public JSON API](https://help.fantasyfootballcalculator.com/article/42-adp-rest-api)
+requires no login or browser. It updates daily. Use the same start and end
+year for a single season. Each request uses 12-team PPR mock drafts for
+consistency across seasons. Hagerstown used 8 or 10 teams, so compare
+positional ranks with care when translating overall picks to rounds.
+
+Each successful year replaces `data/fantasyfootballcalculator/adp_ppr_YEAR.csv`.
+The importer checks the scoring format, team count and sample dates. It reports
+the player count and continues after failed years, returning nonzero if any
+failed. Review the date range and coverage before using a season as a preseason
+benchmark. The API sample may include drafts after kickoff.
+
+Each player row includes the source-specific `ffc_player_id`, ADP, draft sample
+dates and available draft counts and dispersion statistics. Overall and positional
+ranks start at 1 in ascending ADP order, retaining API order for ties.
+These IDs are independent of ESPN IDs.
+
+If the server returns HTTP 403, the same yearly JSON exports can be saved
+from a browser ([2021](https://fantasyfootballcalculator.com/api/v1/adp/ppr?position=all&teams=12&year=2021), [2022](https://fantasyfootballcalculator.com/api/v1/adp/ppr?position=all&teams=12&year=2022), [2023](https://fantasyfootballcalculator.com/api/v1/adp/ppr?position=all&teams=12&year=2023), [2024](https://fantasyfootballcalculator.com/api/v1/adp/ppr?position=all&teams=12&year=2024), [2025](https://fantasyfootballcalculator.com/api/v1/adp/ppr?position=all&teams=12&year=2025), [2026](https://fantasyfootballcalculator.com/api/v1/adp/ppr?position=all&teams=12&year=2026)).
+Save the raw JSON files as `2021.json` through `2026.json` in a separate
+directory such as `data/ffc-import/`. Keep them separate from the ESPN season
+snapshots in `data/`. To run the same validation and conversion offline, use
+
+```sh
+ff-dashboard fetch-adp --start-year 2021 --end-year 2026 --json-dir data/ffc-import
+```
+
+To import FantasyPros consensus PPR exports offline, append
+`--csv-dir /path/to/exports`. Name each file `YEAR.csv` and include Rank, Player,
+POS (e.g. TE3), AVG, and optionally Team and ESPN columns. The importer assumes
+full PPR and uses the filename for the season. It requires at least 150 consecutive
+ranks and writes separate files under `data/fantasypros/adp_ppr_YEAR.csv`.
