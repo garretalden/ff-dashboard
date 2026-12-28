@@ -107,8 +107,13 @@ def main(argv=None):
                             + (" (default: all)" if name != "waivers" else ""))
         if name == "waivers":
             p.add_argument("--limit", type=int, default=10, help="rows to show; 0 shows all (default: 10)")
+    p = commands.add_parser("plot-te-adp", help="Plot tight end ADP and PPR totals")
+    p.add_argument("--start-year", type=int, default=2021)
+    p.add_argument("--end-year", type=int, default=2025)
+    p.add_argument("--data-dir", type=Path, default=Path("data"))
+    p.add_argument("--output-dir", type=Path, default=Path("output/plots/te_adp"))
     args = parser.parse_args(argv)
-    if args.command in ("fetch", "generate", "fetch-adp"):
+    if args.command in ("fetch", "generate", "fetch-adp", "plot-te-adp"):
         if args.start_year > args.end_year:
             parser.error("--start-year must be no later than --end-year")
         years = list(range(args.start_year, args.end_year + 1))
@@ -122,6 +127,9 @@ def main(argv=None):
     try:
         if args.command == "serve":
             serve(args.dir, args.port)
+        elif args.command == "plot-te-adp":
+            from .te_plot import generate
+            generate(years, args.data_dir, args.output_dir)
         elif args.command == "fetch-adp":
             from .adp import save_season
             failed = False

@@ -124,3 +124,21 @@ To import FantasyPros consensus PPR exports offline, append
 POS (e.g. TE3), AVG, and optionally Team and ESPN columns. The importer assumes
 full PPR and uses the filename for the season. It requires at least 150 consecutive
 ranks and writes separate files under `data/fantasypros/adp_ppr_YEAR.csv`.
+
+## Tight end draft scatter plot
+
+Run `ff-dashboard plot-te-adp` after importing Fantasy Football Calculator
+ADP and nflverse TE stats. Open `output/plots/te_adp/index.html` directly.
+The standalone HTML supports season toggles, search, point details and SVG
+export. The same directory contains `player_seasons.csv` and `unmatched.csv`.
+Use `--data-dir` and `--output-dir` to change the input and output directories.
+
+The default range is 2021–2025. After refreshing the 2026 data, run
+`ff-dashboard plot-te-adp --start-year 2021 --end-year 2026`. Each season
+must have TE records in every week from 1 through 17. Check the source for
+final Week 17 results before including a season, since a partial week can
+already have rows. The chart uses raw 12-team ADP and sums recorded PPR
+points, including zeroes. It matches unique normalized names within each
+season, ignoring punctuation and suffixes. Missing or ambiguous matches
+are reported separately. Review the draft sample dates before interpreting
+the results as preseason expectations.
